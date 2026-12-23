@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liquid Glass Orb — 3D Graphics</title>
+<style>
+*{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07080d;color:#f5f2ed;font-family:Inter,Arial,sans-serif}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;inset:0;pointer-events:none;padding:clamp(20px,4vw,54px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.brand{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#c8c4bf}
+.tag{font-size:10px;letter-spacing:.2em;color:#8d8c98;text-transform:uppercase}
+h1{font-weight:300;letter-spacing:-.055em;font-size:clamp(42px,8vw,104px);line-height:.9;margin:0;max-width:800px}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:24px}
+.note{font-size:11px;letter-spacing:.12em;color:#aaa9b2;text-transform:uppercase;line-height:1.8}
+.controls{pointer-events:auto;display:flex;gap:8px}
+button{background:#ffffff10;border:1px solid #ffffff35;color:#f5f2ed;padding:11px 15px;border-radius:30px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(12px)}
+button:hover{background:#ffffff24}
+@media(max-width:600px){.bottom{align-items:start;flex-direction:column}.tag{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="hud">
+ <div class="top"><div class="brand">ELEL · DIGITAL STUDIES</div><div class="tag">Interactive 3D / 02</div></div>
+ <div class="bottom"><div><div class="note">Organic geometry · translucent glass · soft illumination</div><h1>LIQUID<br>MATTER</h1></div>
+ <div class="controls"><button id="motion">Pause motion</button><button id="reset">Reset view</button></div></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x061114);
+scene.fog=new THREE.FogExp2(0x061114,0.035);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);
+camera.position.set(0,0,8);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
+document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.05;controls.minDistance=4;controls.maxDistance=14;
+scene.add(new THREE.AmbientLight(0xffffff,1.1));
+const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(4,5,6);scene.add(key);
+const rim=new THREE.PointLight(0x3ce4d0,45,18);rim.position.set(-4,1,3);scene.add(rim);
+const fill=new THREE.PointLight(0x71a8ff,22,16);fill.position.set(3,-3,-2);scene.add(fill);
+function mat(color,metalness=0.6,roughness=0.2,extra={}){return new THREE.MeshPhysicalMaterial({color,metalness,roughness,clearcoat:1,clearcoatRoughness:.08,...extra})}
+const hero=new THREE.Group();scene.add(hero);
+
+const glass=mat(0x70d9d0,.08,.06,{transmission:.88,thickness:1.5,ior:1.33,transparent:true,opacity:.92,roughness:.08});
+const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.62,5),glass);hero.add(orb);
+const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.68,2),new THREE.MeshBasicMaterial({color:0xc9fff8,wireframe:true,transparent:true,opacity:.17}));hero.add(wire);
+const ringMat=mat(0xb5fff4,.8,.16);
+for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(2.15+i*.17,.018,12,180),ringMat);ring.rotation.set(.6+i*.65,.35+i*.5,.2);hero.add(ring)}
+for(let i=0;i<18;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.025+(i%3)*.012,12,12),new THREE.MeshBasicMaterial({color:0x9afff2}));const a=i*2.4;p.position.set(Math.cos(a)* (2.2+(i%4)*.12),Math.sin(a*1.4)*1.8,Math.sin(a)*2);hero.add(p)}
+
+let moving=true;
+document.querySelector('#motion').onclick=()=>{moving=!moving;document.querySelector('#motion').textContent=moving?'Pause motion':'Resume motion'};
+document.querySelector('#reset').onclick=()=>{camera.position.set(0,0,8);controls.target.set(0,0,0);controls.update()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(){requestAnimationFrame(animate);if(moving){hero.rotation.y+=.003;hero.rotation.x+=.0015}controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body></html>
